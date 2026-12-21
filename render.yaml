@@ -10,6 +10,6 @@ services:
       - key: NASA_API_KEY
         sync: false
       - key: TIP_URL
-        sync: false
+        value: "https://ko-fi.com/triviallyrelevant"
       - key: TIP_EVERY
         value: "10"
