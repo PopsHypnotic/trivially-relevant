@@ -5,8 +5,8 @@ body{background:#0b0b12;transition:background 1.2s ease;color:#fff;font-family:G
 header{position:fixed;top:1.2rem;left:0;right:0;opacity:.85}
 header h1{font-size:1.4rem;letter-spacing:.15em;margin:0}header span{color:#ffd700}
 header p{margin:.2rem 0;font-style:italic;opacity:.7}
-#fact-container{max-width:42rem;transition:opacity .4s;z-index:1}
-#fact-container.hidden{opacity:0}
+#fact-container{max-width:42rem;transition:opacity .65s ease,transform .65s ease;z-index:1}
+#fact-container.hidden{opacity:0;transform:translateY(14px) scale(.985)}
 #fact-text{font-size:clamp(1.3rem,4vw,2rem);line-height:1.5}
 #loader-overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center}
 #loader-overlay.active{display:flex}

@@ -14,11 +14,15 @@ const themes={
   pokemon:['#2a0505','#b91c1c','#fbbf24'],quake:['#2a0d02','#c2410c','#ff4500'],
   weather:['#0a1a2e','#0369a1','#87ceeb'],tip:['#2a2002','#a16207','#ffd700'],
   fallback:['#111111','#333333','#888888']};
+let busy=false;
 async function getDiscovery(){
-  loader.classList.add('active');container.classList.add('hidden');shareBtn.classList.remove('visible');
+  if(busy)return;busy=true;
+  container.classList.add('hidden');shareBtn.classList.remove('visible');
+  const fadeOut=new Promise(res=>setTimeout(res,650));
   try{
-    const r=await fetch('/get-discovery');const data=await r.json();
-    setTimeout(()=>{
+    const [r]=await Promise.all([fetch('/get-discovery'),fadeOut]);
+    const data=await r.json();
+    {
       factText.innerText=data.content;
       tipUrl=data.url||'';
       tipLink.innerHTML='';
@@ -31,13 +35,13 @@ async function getDiscovery(){
       const pal=themes[data.type]||themes.fallback;
       document.body.style.background=pal[0];
       mesh.style.background=`radial-gradient(circle at 20% 20%, ${pal[2]}66 0%, transparent 55%),radial-gradient(circle at 80% 85%, ${pal[1]}99 0%, transparent 60%),radial-gradient(circle at 50% 50%, ${pal[1]}55 0%, transparent 80%)`;
-      loader.classList.remove('active');container.classList.remove('hidden');shareBtn.classList.add('visible');
+      requestAnimationFrame(()=>{container.classList.remove('hidden');shareBtn.classList.add('visible');});
       shareBtn.innerText='Capture Discovery';
-    },500);
+    }
   }catch(e){
     factText.innerText='The void is silent. Check your connection.';
-    loader.classList.remove('active');container.classList.remove('hidden');
-  }
+    container.classList.remove('hidden');
+  }finally{busy=false;}
 }
 shareBtn.addEventListener('click',e=>{
   e.stopPropagation();
