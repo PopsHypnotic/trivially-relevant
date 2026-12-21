@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: trivially-relevant
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: NASA_API_KEY
+        sync: false
+      - key: TIP_URL
+        sync: false
+      - key: TIP_EVERY
+        value: "10"

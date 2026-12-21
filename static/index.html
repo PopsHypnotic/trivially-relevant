@@ -1,38 +1,22 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Trivially Relevant</title>
-    <link rel="stylesheet" href="/static/style.css">
-    <script async src="https://media.ethicalads.io/media/client/ethicalads.min.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trivially Relevant</title>
+<meta name="description" content="Tap anywhere. Get a fact. That's the whole deal.">
+<link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-    <div id="mesh-gradient"></div>
-    
-    <div class="ui-layer">
-        <div class="brand-block">
-            <span class="brand-text">Trivially <b>Relevant</b></span>
-        </div>
-
-        <div id="fact-container">
-            <div id="fact-text">Reach into the void.</div>
-            <div class="button-stack">
-                <button id="share-btn">Capture Discovery</button>
-            </div>
-        </div>
-
-        <div class="ad-placement-wrapper">
-            <div data-ea-publisher="YOUR_PUBLISHER_SLUG" data-ea-type="image" id="ethicalads-container"></div>
-        </div>
-
-        <div class="hint">Tap Anywhere</div>
-    </div>
-
-    <div id="loader-overlay" class="loader-hidden">
-        <div class="pulse"></div>
-    </div>
-
-    <script src="/static/script.js"></script>
+<div id="mesh-gradient"></div>
+<header><h1>Trivially <span>Relevant</span></h1><p>Reach into the void.</p></header>
+<main id="fact-container" class="hidden">
+  <p id="fact-text"></p>
+  <p id="fact-source"></p>
+</main>
+<div id="loader-overlay"><div class="spinner"></div></div>
+<button id="share-btn">Capture Discovery</button>
+<footer>Tap anywhere</footer>
+<script src="/static/script.js"></script>
 </body>
 </html>

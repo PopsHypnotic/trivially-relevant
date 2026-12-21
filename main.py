@@ -1,84 +1,153 @@
-import random
+"""Trivially Relevant v2 - tap anywhere, get a fact. No questions, ever."""
+import os, random, time, html
 import httpx
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
-from fastapi.middleware.cors import CORSMiddleware
 
-app = FastAPI()
+app = FastAPI(title="Trivially Relevant")
+NASA_KEY = os.environ.get("NASA_API_KEY", "DEMO_KEY")
+TIP_EVERY = int(os.environ.get("TIP_EVERY", "10"))
+TIP = {
+    "content": os.environ.get("TIP_TEXT",
+        "Enjoying the void? Trivially Relevant runs on free APIs and stubbornness. A small tip keeps the facts flowing."),
+    "url": os.environ.get("TIP_URL", ""),  # set once Dwight picks a tip account (Ko-fi, Buy Me a Coffee, etc.)
+}
+TIMEOUT = httpx.Timeout(4.0)
+_apod_cache = {"day": None, "text": None}
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+FALLBACKS = [
+    "Honey never spoils. Sealed pots found in ancient Egyptian tombs are still edible.",
+    "Octopuses have three hearts, and two of them stop beating when they swim.",
+    "There are more possible chess games than atoms in the observable universe.",
+    "Bananas are berries, but strawberries are not, botanically speaking.",
+    "The first oranges were green, not orange.",
+]
 
-registry = {"taps": 0}
+async def get_json(client, url, **kw):
+    r = await client.get(url, timeout=TIMEOUT, headers={"User-Agent": "TriviallyRelevant/2.0"}, **kw)
+    r.raise_for_status()
+    return r.json()
 
-# --- DATA AGGREGATORS ---
+async def fetch_nasa(c):
+    today = time.strftime("%Y-%m-%d")
+    if _apod_cache["day"] == today and _apod_cache["text"]:
+        return _apod_cache["text"]
+    d = await get_json(c, "https://api.nasa.gov/planetary/apod", params={"api_key": NASA_KEY})
+    text = f"Cosmic Event: {d.get('title')}. {(d.get('explanation') or '')[:220]}..."
+    _apod_cache.update(day=today, text=text)
+    return text
 
-async def fetch_nasa():
-    async with httpx.AsyncClient() as client:
-        try:
-            r = await client.get("https://api.nasa.gov/planetary/apod?api_key=DEMO_KEY")
-            data = r.json()
-            return f"Cosmic Event: {data.get('title')}. {data.get('explanation')[:180]}..."
-        except:
-            return "A gravitational anomaly blocked the NASA data stream."
+async def fetch_wiki(c):
+    d = await get_json(c, "https://en.wikipedia.org/api/rest_v1/page/random/summary")
+    return d.get("extract") or FALLBACKS[0]
 
-async def fetch_wiki():
-    async with httpx.AsyncClient() as client:
-        r = await client.get("https://en.wikipedia.org/api/rest_v1/page/random/summary")
-        data = r.json()
-        return data.get('extract', "The library of Babel returned a blank page.")
+async def fetch_numbers(c):
+    d = await get_json(c, "https://numbersapi.com/random/trivia?json")
+    return d.get("text") or FALLBACKS[1]
 
-async def fetch_numbers():
-    async with httpx.AsyncClient() as client:
-        r = await client.get("http://numbersapi.com/random/trivia?json")
-        return r.json().get('text', "The numbers don't add up right now.")
+async def fetch_useless(c):
+    d = await get_json(c, "https://uselessfacts.jsph.pl/api/v2/facts/random")
+    return d.get("text") or FALLBACKS[2]
 
-# --- THE PROXY ENDPOINT ---
+async def fetch_advice(c):
+    d = await get_json(c, "https://api.adviceslip.com/advice")
+    return d["slip"]["advice"]
+
+async def fetch_quote(c):
+    d = await get_json(c, "https://api.quotable.io/random")
+    return f"\"{d['content']}\" — {d['author']}"
+
+async def fetch_poetry(c):
+    d = await get_json(c, "https://poetrydb.org/random")
+    p = d[0]
+    lines = " / ".join(p["lines"][:4])
+    return f"{lines} — {p['author']}, \"{p['title']}\""
+
+async def fetch_art(c):
+    page = random.randint(1, 200)
+    d = await get_json(c, "https://api.artic.edu/api/v1/artworks",
+                       params={"limit": 1, "page": page, "fields": "title,artist_title,date_display"})
+    a = d["data"][0]
+    return f"\"{a['title']}\" by {a.get('artist_title') or 'an unknown artist'}, {a.get('date_display') or 'date unknown'}, lives at the Art Institute of Chicago."
+
+async def fetch_xkcd(c):
+    latest = await get_json(c, "https://xkcd.com/info.0.json")
+    n = random.randint(1, latest["num"])
+    d = await get_json(c, f"https://xkcd.com/{n}/info.0.json")
+    return f"xkcd #{d['num']}, \"{d['title']}\": {d.get('alt','')}"
+
+async def fetch_country(c):
+    d = await get_json(c, "https://restcountries.com/v3.1/all", params={"fields": "name,capital,population,region"})
+    x = random.choice(d)
+    cap = (x.get("capital") or ["an unnamed capital"])[0]
+    return f"{x['name']['common']} is in {x.get('region','the world')}, its capital is {cap}, and about {x.get('population',0):,} people live there."
+
+async def fetch_pokemon(c):
+    n = random.randint(1, 1025)
+    d = await get_json(c, f"https://pokeapi.co/api/v2/pokemon/{n}")
+    types = ", ".join(t["type"]["name"] for t in d["types"])
+    return f"#{d['id']} {d['name'].title()} is a {types} type, {d['height']/10} m tall and {d['weight']/10} kg."
+
+async def fetch_quake(c):
+    d = await get_json(c, "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/significant_day.geojson")
+    feats = d.get("features") or []
+    if not feats:
+        return "No significant earthquakes were recorded anywhere on Earth in the last day. A quiet planet, for once."
+    p = random.choice(feats)["properties"]
+    return f"A magnitude {p['mag']} earthquake struck {p['place']} recently, per the USGS."
+
+async def fetch_weather(c):
+    # York, PA - Dwight's home turf
+    d = await get_json(c, "https://api.open-meteo.com/v1/forecast",
+                       params={"latitude": 39.9626, "longitude": -76.7277,
+                               "current": "temperature_2m,wind_speed_10m", "temperature_unit": "fahrenheit"})
+    cur = d["current"]
+    return f"Right now in York, Pennsylvania it is {cur['temperature_2m']}°F with wind at {cur['wind_speed_10m']} km/h."
+
+ENGINES = {
+    "nasa": fetch_nasa, "wiki": fetch_wiki, "numbers": fetch_numbers,
+    "useless": fetch_useless, "advice": fetch_advice, "quote": fetch_quote,
+    "poetry": fetch_poetry, "art": fetch_art, "xkcd": fetch_xkcd,
+    "country": fetch_country, "pokemon": fetch_pokemon,
+    "quake": fetch_quake, "weather": fetch_weather,
+}
 
 @app.get("/get-discovery")
-async def get_discovery(response: Response):
-    # CACHE-BUSTING HEADERS
+async def get_discovery(request: Request, response: Response):
     response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
-    response.headers["Pragma"] = "no-cache"
-    response.headers["Expires"] = "0"
+    try:
+        taps = int(request.cookies.get("taps", "0")) + 1
+    except ValueError:
+        taps = 1
+    response.set_cookie("taps", str(taps), max_age=60*60*24*30, samesite="lax")
+    if TIP_EVERY and taps % TIP_EVERY == 0:
+        return {"content": TIP["content"], "is_sponsored": False, "is_tip": True,
+                "type": "tip", "url": TIP["url"], "taps": taps}
+    keys = list(ENGINES)
+    random.shuffle(keys)
+    async with httpx.AsyncClient(trust_env=False) as client:
+        for key in keys[:3]:  # try up to 3 sources before falling back
+            try:
+                content = await ENGINES[key](client)
+                if content and "?" not in content[:1]:
+                    return {"content": html.unescape(content), "is_sponsored": False, "is_tip": False,
+                            "type": key, "taps": taps}
+            except Exception:
+                continue
+    return {"content": random.choice(FALLBACKS), "is_sponsored": False, "is_tip": False,
+            "type": "fallback", "taps": taps}
 
-    # Your original code
-    registry["taps"] += 1
-    
-    # Check for sponsored injection
-    if registry["taps"] % 10 == 0:
-        return {
-            "content": "Discover local history and industrial artifacts along the Heritage Rail Trail. The past is under your feet.",
-            "is_sponsored": True,
-            "type": "sponsor"
-        }
+@app.get("/health")
+async def health():
+    return {"ok": True, "engines": sorted(ENGINES)}
 
-    engines = {
-        "nasa": fetch_nasa,
-        "wiki": fetch_wiki,
-        "numbers": fetch_numbers
-    }
-    key = random.choice(list(engines.keys()))
-    content = await engines[key]()
-    
-    return {
-        "content": content,
-        "is_sponsored": False,
-        "type": key
-    }
-
-# --- STATIC FILE SERVING ---
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
 @app.get("/")
 async def read_root():
-    return FileResponse('static/index.html')
+    return FileResponse("static/index.html")
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8080)
+    uvicorn.run(app, host="0.0.0.0", port=int(os.environ.get("PORT", "8080")))
