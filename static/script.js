@@ -1,5 +1,4 @@
 const factText=document.getElementById('fact-text');
-const factSource=document.getElementById('fact-source');
 const container=document.getElementById('fact-container');
 const shareBtn=document.getElementById('share-btn');
 const mesh=document.getElementById('mesh-gradient');
@@ -15,7 +14,6 @@ async function getDiscovery(){
     const r=await fetch('/get-discovery');const data=await r.json();
     setTimeout(()=>{
       factText.innerText=data.content;
-      factSource.innerText=data.is_tip?'Tip Jar':data.type;
       tipUrl=data.url||'';
       mesh.style.background=`radial-gradient(circle at 50% 50%, ${themes[data.type]||themes.default} 0%, transparent 80%)`;
       loader.classList.remove('active');container.classList.remove('hidden');shareBtn.classList.add('visible');

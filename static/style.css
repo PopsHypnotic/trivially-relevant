@@ -7,7 +7,6 @@ header p{margin:.2rem 0;font-style:italic;opacity:.7}
 #fact-container{max-width:42rem;transition:opacity .4s;z-index:1}
 #fact-container.hidden{opacity:0}
 #fact-text{font-size:clamp(1.3rem,4vw,2rem);line-height:1.5}
-#fact-source{opacity:.55;font-size:.85rem;text-transform:uppercase;letter-spacing:.2em}
 #loader-overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center}
 #loader-overlay.active{display:flex}
 .spinner{width:42px;height:42px;border-radius:50%;border:3px solid rgba(255,255,255,.2);border-top-color:#fff;animation:spin .8s linear infinite}
