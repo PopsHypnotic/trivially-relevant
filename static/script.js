@@ -1,6 +1,7 @@
 const factText=document.getElementById('fact-text');
 const container=document.getElementById('fact-container');
 const shareBtn=document.getElementById('share-btn');
+const tipLink=document.getElementById('tip-link');
 const mesh=document.getElementById('mesh-gradient');
 const loader=document.getElementById('loader-overlay');
 let tipUrl='';
@@ -15,9 +16,16 @@ async function getDiscovery(){
     setTimeout(()=>{
       factText.innerText=data.content;
       tipUrl=data.url||'';
+      tipLink.innerHTML='';
+      if(data.is_tip&&tipUrl){
+        const a=document.createElement('a');
+        a.href=tipUrl;a.target='_blank';a.rel='noopener';
+        a.innerText=tipUrl.replace('https://','');
+        tipLink.appendChild(a);tipLink.classList.remove('hidden');
+      }else{tipLink.classList.add('hidden');}
       mesh.style.background=`radial-gradient(circle at 50% 50%, ${themes[data.type]||themes.default} 0%, transparent 80%)`;
       loader.classList.remove('active');container.classList.remove('hidden');shareBtn.classList.add('visible');
-      shareBtn.innerText=data.is_tip?'Leave a Tip':'Capture Discovery';
+      shareBtn.innerText='Capture Discovery';
     },500);
   }catch(e){
     factText.innerText='The void is silent. Check your connection.';
@@ -26,11 +34,10 @@ async function getDiscovery(){
 }
 shareBtn.addEventListener('click',e=>{
   e.stopPropagation();
-  if(shareBtn.innerText==='Leave a Tip'){if(tipUrl){window.open(tipUrl,'_blank');}else{shareBtn.innerText='Tip Jar Coming Soon';setTimeout(()=>shareBtn.innerText='Leave a Tip',2000);}return;}
   const text=`"${factText.innerText}" — via Trivially Relevant.`;
   if(navigator.share){navigator.share({title:'Trivially Relevant',text,url:window.location.href});}
   else{navigator.clipboard.writeText(text);shareBtn.innerText='Copied to Clipboard';
     setTimeout(()=>shareBtn.innerText='Capture Discovery',2000);}
 });
-document.body.addEventListener('click',e=>{if(!e.target.closest('#share-btn'))getDiscovery();});
+document.body.addEventListener('click',e=>{if(!e.target.closest('#share-btn')&&!e.target.closest('#tip-link a'))getDiscovery();});
 window.onload=getDiscovery;
