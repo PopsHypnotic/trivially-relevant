@@ -6,9 +6,14 @@ const mesh=document.getElementById('mesh-gradient');
 const loader=document.getElementById('loader-overlay');
 let tipUrl='';
 const themes={
-  nasa:'rgba(138,43,226,.18)',wiki:'rgba(0,255,127,.14)',numbers:'rgba(0,191,255,.14)',
-  tip:'rgba(255,215,0,.18)',poetry:'rgba(255,105,180,.14)',art:'rgba(255,165,0,.14)',
-  weather:'rgba(135,206,235,.16)',quake:'rgba(255,69,0,.16)',default:'rgba(255,255,255,.06)'};
+  nasa:['#1b0533','#4b0082','#8a2be2'],wiki:['#021a10','#065f46','#00ff7f'],
+  numbers:['#001a33','#0369a1','#00bfff'],useless:['#1a1a02','#854d0e','#facc15'],
+  advice:['#2a0a12','#9f1239','#fb7185'],quote:['#17102e','#5b21b6','#a78bfa'],
+  poetry:['#2b0a1e','#be185d','#ff69b4'],art:['#2a1503','#b45309','#ffa500'],
+  xkcd:['#0a0a0a','#374151','#e5e7eb'],country:['#02181a','#0f766e','#2dd4bf'],
+  pokemon:['#2a0505','#b91c1c','#fbbf24'],quake:['#2a0d02','#c2410c','#ff4500'],
+  weather:['#0a1a2e','#0369a1','#87ceeb'],tip:['#2a2002','#a16207','#ffd700'],
+  fallback:['#111111','#333333','#888888']};
 async function getDiscovery(){
   loader.classList.add('active');container.classList.add('hidden');shareBtn.classList.remove('visible');
   try{
@@ -23,7 +28,9 @@ async function getDiscovery(){
         a.innerText=tipUrl.replace('https://','');
         tipLink.appendChild(a);tipLink.classList.remove('hidden');
       }else{tipLink.classList.add('hidden');}
-      mesh.style.background=`radial-gradient(circle at 50% 50%, ${themes[data.type]||themes.default} 0%, transparent 80%)`;
+      const pal=themes[data.type]||themes.fallback;
+      document.body.style.background=pal[0];
+      mesh.style.background=`radial-gradient(circle at 20% 20%, ${pal[2]}66 0%, transparent 55%),radial-gradient(circle at 80% 85%, ${pal[1]}99 0%, transparent 60%),radial-gradient(circle at 50% 50%, ${pal[1]}55 0%, transparent 80%)`;
       loader.classList.remove('active');container.classList.remove('hidden');shareBtn.classList.add('visible');
       shareBtn.innerText='Capture Discovery';
     },500);
