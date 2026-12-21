@@ -10,7 +10,7 @@ NASA_KEY = os.environ.get("NASA_API_KEY", "DEMO_KEY")
 TIP_EVERY = int(os.environ.get("TIP_EVERY", "10"))
 TIP = {
     "content": os.environ.get("TIP_TEXT",
-        "Enjoying the void? Trivially Relevant runs on caffeine and vitriol. A small tip keeps the facts flowing."),
+        "Enjoying the void? Trivially Relevant runs on caffeine and vitriol. Tips are welcome, never expected — the facts are free either way."),
     "url": os.environ.get("TIP_URL", ""),  # set once Dwight picks a tip account (Ko-fi, Buy Me a Coffee, etc.)
 }
 TIMEOUT = httpx.Timeout(4.0)
