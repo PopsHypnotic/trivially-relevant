@@ -1,5 +1,5 @@
 """Trivially Relevant v2 - tap anywhere, get a fact. No questions, ever."""
-import os, random, time, html
+import os, random, re, time, html
 import httpx
 from fastapi import FastAPI, Request, Response
 from fastapi.staticfiles import StaticFiles
@@ -65,11 +65,35 @@ async def fetch_poetry(c):
     return f"{lines} — {p['author']}, \"{p['title']}\""
 
 async def fetch_art(c):
-    page = random.randint(1, 200)
-    d = await get_json(c, "https://api.artic.edu/api/v1/artworks",
-                       params={"limit": 1, "page": page, "fields": "title,artist_title,date_display"})
-    a = d["data"][0]
-    return f"\"{a['title']}\" by {a.get('artist_title') or 'an unknown artist'}, {a.get('date_display') or 'date unknown'}, lives at the Art Institute of Chicago."
+    # Prefer works that actually have a story attached
+    page = random.randint(1, 60)
+    d = await get_json(c, "https://api.artic.edu/api/v1/artworks/search",
+                       params={"q": "painting", "limit": 25, "page": page,
+                               "fields": "title,artist_title,date_display,medium_display,dimensions,credit_line,description,style_title,place_of_origin,classification_titles"})
+    works = [a for a in d.get("data", []) if a.get("title")]
+    if not works:
+        raise ValueError("no artwork")
+    a = random.choice(works)
+    title = a["title"]
+    artist = a.get("artist_title") or "an unknown artist"
+    date = a.get("date_display") or "an unknown date"
+    desc = re.sub("<[^>]+>", "", a.get("description") or "").strip()
+    if desc:
+        first = desc.split(". ")[0].strip()
+        if len(first) > 40:
+            return f"\"{title}\" ({date}) by {artist}: {first}."
+    bits = []
+    if a.get("medium_display"):
+        bits.append(f"made with {a['medium_display'].lower()}")
+    if a.get("place_of_origin"):
+        bits.append(f"from {a['place_of_origin']}")
+    if a.get("style_title"):
+        bits.append(f"in the {a['style_title']} style")
+    if a.get("dimensions"):
+        bits.append(f"measuring {a['dimensions'].split(';')[0].strip()}")
+    detail = ", ".join(bits) if bits else "now held in Chicago"
+    credit = f" It came to the museum via {a['credit_line'].lower()}." if a.get("credit_line") else ""
+    return f"\"{title}\" ({date}) by {artist} was {detail}.{credit}"
 
 async def fetch_xkcd(c):
     latest = await get_json(c, "https://xkcd.com/info.0.json")
