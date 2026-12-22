@@ -3,7 +3,7 @@ import os, random, re, time, html
 import httpx
 from fastapi import FastAPI, Request, Response
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response as RawResponse
 
 app = FastAPI(title="Trivially Relevant")
 NASA_KEY = os.environ.get("NASA_API_KEY", "DEMO_KEY")
@@ -165,6 +165,30 @@ async def get_discovery(request: Request, response: Response):
 @app.get("/health")
 async def health():
     return {"ok": True, "engines": sorted(ENGINES)}
+
+
+@app.get("/og.png")
+async def og_image():
+    """Link-preview image, drawn on the fly (no binary file in the repo)."""
+    import io
+    from PIL import Image, ImageDraw, ImageFont
+    img = Image.new("RGB", (1200, 630), (16, 6, 32))
+    d = ImageDraw.Draw(img)
+    for y in range(630):
+        d.line([(0, y), (1200, y)], fill=(16 + y // 18, 6, 32 + y // 10))
+    def font(size):
+        for path in ("/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf",
+                     "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"):
+            try:
+                return ImageFont.truetype(path, size)
+            except Exception:
+                continue
+        return ImageFont.load_default()
+    d.text((600, 250), "Trivially Relevant", font=font(84), fill=(255, 255, 255), anchor="mm")
+    d.text((600, 360), "Tap anywhere. Get a fact.", font=font(42), fill=(196, 181, 253), anchor="mm")
+    buf = io.BytesIO(); img.save(buf, "PNG")
+    return RawResponse(buf.getvalue(), media_type="image/png",
+                       headers={"Cache-Control": "public, max-age=86400"})
 
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
