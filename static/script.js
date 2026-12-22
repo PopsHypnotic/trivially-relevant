@@ -47,7 +47,7 @@ shareBtn.addEventListener('click',e=>{
   e.stopPropagation();
   const text=`"${factText.innerText}" — via Trivially Relevant.`;
   if(navigator.share){navigator.share({title:'Trivially Relevant',text,url:window.location.href});}
-  else{navigator.clipboard.writeText(text);shareBtn.innerText='Copied to Clipboard';
+  else{navigator.clipboard.writeText(text+' '+window.location.href);shareBtn.innerText='Copied to Clipboard';
     setTimeout(()=>shareBtn.innerText='Capture Discovery',2000);}
 });
 document.body.addEventListener('click',e=>{if(!e.target.closest('#share-btn')&&!e.target.closest('#tip-link a'))getDiscovery();});
